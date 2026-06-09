@@ -1,6 +1,8 @@
 const path = require('path');
 const express = require('express');
 const hbs = require('hbs');
+const geoCode = require('../utils/geocode');
+const forecast = require('../utils/forecast');
 
 const app = express();
 
@@ -40,9 +42,35 @@ app.get('/help', (req, res) => {
 });
 
 app.get('/weather', (req, res) => {
-  res.send({
-    forecast: 'It is snowing',
-    location: 'Philadelphia',
+  if (!req.query.address) {
+    return res.send({
+      error: 'You must provide an address',
+    });
+  }
+
+  const weatherAddress = req.query.address;
+
+  geoCode(weatherAddress, (error, data = {}) => {
+    if (error) {
+      console.log(error);
+      return res.send({
+        error: 'You must provide an address',
+      });
+    }
+
+    const { latitude, longitude, location } = data;
+    forecast(latitude, longitude, (error, forecastData) => {
+      if (error) {
+        return res.send({
+          error: 'Some error',
+        });
+      }
+      res.send({
+        location,
+        forecast: forecastData,
+        address: weatherAddress,
+      });
+    });
   });
 });
 
